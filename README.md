@@ -48,7 +48,7 @@ Set these secrets in the Supabase project:
 
 - \`SUPABASE_URL\` — the project URL
 - \`SUPABASE_SECRET_KEY\` — the project secret key (or the legacy service-role key)
-- \`SITE_URL\` — the deployed website origin, without a trailing slash
+- \`SITE_URL\` — the full deployed app base URL, including `/software-engineering-list` on GitHub Pages, without a trailing slash
 
 Deploy the function:
 
@@ -57,6 +57,8 @@ supabase functions deploy registration-api --no-verify-jwt
 \`\`\`
 
 The function intentionally has gateway JWT verification disabled because it accepts student edit-code requests without student accounts. It independently validates administrator access tokens using Supabase Auth and checks the server-side \`admin_members\` table before any administrative action. Do not remove those checks.
+
+Before inviting administrators, open Supabase Authentication → URL Configuration and allow the exact app base URL plus its `/control-room` path as a redirect URL. For the initial GitHub Pages address, use `https://henry-cee.github.io/software-engineering-list` as the Site URL and add `https://henry-cee.github.io/software-engineering-list/**` to Redirect URLs.
 
 ### 4. Create the first owner account
 
