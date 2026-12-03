@@ -2,7 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? ''
 const SUPABASE_SECRET_KEY = Deno.env.get('SUPABASE_SECRET_KEY') ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-const SITE_URL = (Deno.env.get('SITE_URL') ?? '').replace(/\/$/, '')
+const SITE_URL = (Deno.env.get('SITE_URL') ?? 'https://henry-cee.github.io/software-engineering-list').replace(/\/$/, '')
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -243,6 +243,8 @@ Deno.serve(async (request: Request) => {
     const body = await request.json() as Record<string, unknown>
     const action = typeof body.action === 'string' ? body.action : ''
 
+    if (action === 'bootstrap_status') return respond(200, await bootstrapStatus())
+    if (action === 'bootstrap_owner') return respond(200, await bootstrapOwner(body))
     if (action === 'student_submit') return respond(200, await studentSubmit(body))
     if (action === 'student_read') return respond(200, await studentRead(body))
     if (action === 'student_update') return respond(200, await studentUpdate(body))
