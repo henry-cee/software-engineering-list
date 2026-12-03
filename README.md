@@ -62,22 +62,11 @@ Before inviting administrators, open Supabase Authentication → URL Configurati
 
 ### 4. Create the first owner account
 
-In Supabase Dashboard:
+Open the deployed `/control-room` page. Before an owner exists, the one-time owner setup panel appears. Enter the private setup code supplied to the project owner, the owner's email address, and a strong password of at least 12 characters. This setup code is single-use; after the first owner is created, the setup panel is disabled.
 
-1. Open Authentication → Users.
-2. Add the first administrator user and set a password.
-3. Open the SQL Editor and replace the email below with that exact account email, then run:
+After signing in, the owner can invite additional administrators by email. Invitees must accept their email invitation and finish setting up their account before signing in.
 
-\`\`\`sql
-insert into public.admin_members (user_id, email, role)
-select id, email, 'owner'
-from auth.users
-where lower(email) = lower('YOUR_ADMIN_EMAIL')
-on conflict (user_id) do update
-set email = excluded.email, role = 'owner';
-\`\`\`
-
-The owner can then sign in at \`/control-room\` and invite other administrators by email. Invitees must accept their email invitation and finish setting up their account before signing in.
+Before sending invitations, open Supabase Authentication → URL Configuration. Set the Site URL to `https://henry-cee.github.io/software-engineering-list` and add `https://henry-cee.github.io/software-engineering-list/**` to Redirect URLs. This allows invitation links to return to the control room.
 
 ### 5. Configure the frontend
 
