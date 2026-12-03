@@ -14,12 +14,10 @@ import {
   GraduationCap,
   KeyRound,
   LockKeyhole,
-  LogOut,
   RefreshCw,
   Search,
   ShieldCheck,
   Sparkles,
-  UserRoundPlus,
   Users,
   X
 } from 'lucide-react'
@@ -399,130 +397,27 @@ function downloadPdf(records) {
   doc.save('software-engineering-students.pdf')
 }
 
-function AdminLogin({ onSignedIn }) {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [bootstrapEnabled, setBootstrapEnabled] = useState(false)
-  const [bootstrapCode, setBootstrapCode] = useState('')
-  const [ownerEmail, setOwnerEmail] = useState('')
-  const [ownerPassword, setOwnerPassword] = useState('')
-  const [setupBusy, setSetupBusy] = useState(false)
-  const [setupError, setSetupError] = useState('')
-  const [setupMessage, setSetupMessage] = useState('')
-
-  useEffect(() => {
-    let active = true
-    callRegistrationApi('bootstrap_status')
-      .then((response) => {
-        if (active) setBootstrapEnabled(Boolean(response.enabled))
-      })
-      .catch(() => {
-        if (active) setBootstrapEnabled(false)
-      })
-    return () => { active = false }
-  }, [])
-
-  async function login(event) {
-    event.preventDefault()
-    setBusy(true)
-    setError('')
-    try {
-      const { error: signInError } = await supabase.auth.signInWithPassword({ email, password })
-      if (signInError) throw signInError
-      await onSignedIn()
-    } catch (err) {
-      setError(err.message || 'Sign-in failed. Check your details and administrator access.')
-      if (supabase) await supabase.auth.signOut()
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function setupOwner(event) {
-    event.preventDefault()
-    setSetupBusy(true)
-    setSetupError('')
-    setSetupMessage('')
-    try {
-      const response = await callRegistrationApi('bootstrap_owner', {
-        bootstrapCode,
-        email: ownerEmail.trim(),
-        password: ownerPassword
-      })
-      setSetupMessage(response.message || 'Owner account created. Sign in below.')
-      setBootstrapEnabled(false)
-      setEmail(ownerEmail.trim())
-      setPassword('')
-      setBootstrapCode('')
-      setOwnerPassword('')
-    } catch (err) {
-      setSetupError(err.message || 'The owner account could not be created.')
-    } finally {
-      setSetupBusy(false)
-    }
-  }
-
-  return (
-    <section className="admin-login-card">
-      <div className="admin-login-emblem"><LockKeyhole size={25} /></div>
-      <p className="section-kicker">RESTRICTED WORKSPACE</p>
-      <h2>Welcome back.</h2>
-      <p className="form-description">Sign in with your approved administrator account to open the control room.</p>
-      {error && <Notice tone="error">{error}</Notice>}
-      {setupMessage && <Notice tone="success">{setupMessage}</Notice>}
-      <form onSubmit={login} className="registration-form">
-        <Field label="Administrator email"><input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@example.com" autoComplete="username" required disabled={busy} /></Field>
-        <Field label="Password"><input type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter your password" autoComplete="current-password" required disabled={busy} /></Field>
-        <button className="primary-button" type="submit" disabled={busy || !isSupabaseConfigured}>{busy ? <><span className="button-spinner" /> Signing in...</> : <>Enter control room <ArrowRight size={18} /></>}</button>
-      </form>
-      {bootstrapEnabled && (
-        <div className="owner-bootstrap">
-          <div className="section-icon"><KeyRound size={18} /></div>
-          <p className="section-kicker">FIRST-TIME OWNER SETUP</p>
-          <h3>Create the control-room owner</h3>
-          <p className="form-description">This one-time setup is available only until the first owner account is created. Keep the private setup code confidential.</p>
-          {setupError && <Notice tone="error">{setupError}</Notice>}
-          <form onSubmit={setupOwner} className="registration-form">
-            <Field label="One-time setup code"><input value={bootstrapCode} onChange={(event) => setBootstrapCode(event.target.value.toUpperCase())} autoComplete="off" spellCheck="false" placeholder="Enter your private setup code" required disabled={setupBusy} /></Field>
-            <Field label="Owner email"><input type="email" value={ownerEmail} onChange={(event) => setOwnerEmail(event.target.value)} placeholder="owner@example.com" autoComplete="email" required disabled={setupBusy} /></Field>
-            <Field label="Create password"><input type="password" value={ownerPassword} onChange={(event) => setOwnerPassword(event.target.value)} placeholder="At least 12 characters" minLength={12} autoComplete="new-password" required disabled={setupBusy} /></Field>
-            <button className="primary-button" type="submit" disabled={setupBusy}>{setupBusy ? <><span className="button-spinner" /> Creating owner...</> : <>Create owner account <ArrowRight size={18} /></>}</button>
-          </form>
-        </div>
-      )}
-      {!isSupabaseConfigured && <Notice tone="info">Administrator sign-in will be enabled after the database connection is configured.</Notice>}
-      <div className="login-security"><ShieldCheck size={16} /> Access is checked securely on the server.</div>
-    </section>
-  )
-}
-function AdminDashboard({ session }) {
+function AdminDashboard() {
   const [records, setRecords] = useState([])
-  const [admins, setAdmins] = useState([])
-  const [role, setRole] = useState('admin')
   const [search, setSearch] = useState('')
-  const [inviteEmail, setInviteEmail] = useState('')
   const [busy, setBusy] = useState(true)
-  const [inviteBusy, setInviteBusy] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [truncated, setTruncated] = useState(false)
+  const [editingId, setEditingId] = useState(null)
+  const [editName, setEditName] = useState('')
+  const [editMatric, setEditMatric] = useState('')
+  const [savingId, setSavingId] = useState(null)
 
   async function reload() {
     setBusy(true)
     setError('')
     try {
-      const [recordData, adminData] = await Promise.all([
-        callRegistrationApi('admin_records'),
-        callRegistrationApi('admin_list_members')
-      ])
+      const recordData = await callRegistrationApi('admin_records')
       setRecords(recordData.records || [])
       setTruncated(Boolean(recordData.truncated))
-      setRole(recordData.role || 'admin')
-      setAdmins(adminData.members || [])
     } catch (err) {
-      setError(err.message || 'Could not load the dashboard.')
+      setError(err.message || 'Could not load the public dashboard.')
     } finally {
       setBusy(false)
     }
@@ -541,47 +436,66 @@ function AdminDashboard({ session }) {
 
   const noMatricCount = useMemo(() => records.filter((item) => item.matric_number === 'NONE').length, [records])
 
-  async function inviteAdmin(event) {
-    event.preventDefault()
-    setInviteBusy(true)
+  function beginEdit(record) {
+    setEditingId(record.id)
+    setEditName(record.full_name)
+    setEditMatric(record.matric_number)
+    setError('')
+    setMessage('')
+  }
+
+  function cancelEdit() {
+    setEditingId(null)
+    setEditName('')
+    setEditMatric('')
+  }
+
+  async function saveEdit(id) {
+    setSavingId(id)
     setError('')
     setMessage('')
     try {
-      const response = await callRegistrationApi('admin_invite', { email: inviteEmail.trim() })
-      setMessage(response.message || 'Administrator invitation sent.')
-      setInviteEmail('')
+      await callRegistrationApi('admin_update_registration', {
+        id,
+        fullName: editName,
+        matricNumber: editMatric
+      })
+      setMessage('Student record updated successfully.')
+      cancelEdit()
       await reload()
     } catch (err) {
-      setError(err.message || 'Could not invite this administrator.')
+      setError(err.message || 'The student record could not be updated.')
     } finally {
-      setInviteBusy(false)
+      setSavingId(null)
     }
   }
 
-  async function removeAdmin(userId) {
-    if (!window.confirm('Remove administrator access for this account?')) return
+  async function deleteRecord(record) {
+    const confirmed = window.confirm('Delete the registration for ' + record.full_name + '? This cannot be undone.')
+    if (!confirmed) return
     setError('')
     setMessage('')
     try {
-      await callRegistrationApi('admin_remove', { userId })
-      setMessage('Administrator access removed.')
+      await callRegistrationApi('admin_delete_registration', { id: record.id })
+      setMessage('Registration deleted.')
+      if (editingId === record.id) cancelEdit()
       await reload()
     } catch (err) {
-      setError(err.message || 'Could not remove administrator.')
+      setError(err.message || 'The student record could not be deleted.')
     }
   }
 
   return (
     <div className="admin-dashboard">
       <header className="admin-topbar">
-        <Link to="/control-room" className="brand-lockup"><BrandMark /><span><strong>SE CONTROL ROOM</strong><small>ADMINISTRATOR WORKSPACE</small></span></Link>
-        <div className="admin-user"><span className="admin-avatar">{session.user.email?.slice(0, 1).toUpperCase()}</span><span className="admin-email">{session.user.email}</span><button className="icon-button" title="Sign out" onClick={() => supabase.auth.signOut()}><LogOut size={17} /></button></div>
+        <Link to="/control-room" className="brand-lockup"><BrandMark /><span><strong>SE CONTROL ROOM</strong><small>PUBLIC TEST DASHBOARD</small></span></Link>
+        <span className="secure-pill"><Users size={15} /> OPEN ACCESS</span>
       </header>
 
       <main className="dashboard-main">
         <div className="dashboard-heading">
-          <div><div className="eyebrow"><span className="eyebrow-line" /> ADMINISTRATOR VIEW</div><h1>The class, <span>in one place.</span></h1><p>Registration records and administrator access, kept together securely.</p></div>
-          <span className="secure-pill"><ShieldCheck size={15} /> AUTHENTICATED · {role.toUpperCase()}</span>
+          <div><div className="eyebrow"><span className="eyebrow-line" /> PUBLIC CONTROL ROOM</div><h1>The class, <span>in one place.</span></h1><p>View, update, export, and manage every registration from this page.</p></div>
+          <span className="secure-pill"><ShieldCheck size={15} /> PUBLIC TEST MODE</span>
         </div>
 
         {error && <Notice tone="error">{error}</Notice>}
@@ -589,13 +503,13 @@ function AdminDashboard({ session }) {
 
         <section className="stats-grid">
           <div className="stat-card stat-card-primary"><div className="stat-icon"><Users size={20} /></div><span>TOTAL REGISTRATIONS</span><strong>{busy ? '—' : records.length.toLocaleString('en-NG')}</strong><small>Student records currently saved</small></div>
-          <div className="stat-card"><div className="stat-icon"><Fingerprint size={20} /></div><span>UNIQUE MATRIC NUMBERS</span><strong>{busy ? '—' : (records.length - noMatricCount).toLocaleString('en-NG')}</strong><small>Verified as one record per number</small></div>
-          <div className="stat-card"><div className="stat-icon"><GraduationCap size={20} /></div><span>WITHOUT MATRIC NUMBER</span><strong>{busy ? '—' : noMatricCount.toLocaleString('en-NG')}</strong><small>Students who entered NONE</small></div>
+          <div className="stat-card"><div className="stat-icon"><Fingerprint size={20} /></div><span>UNIQUE MATRIC NUMBERS</span><strong>{busy ? '—' : (records.length - noMatricCount).toLocaleString('en-NG')}</strong><small>One registration per real number</small></div>
+          <div className="stat-card"><div className="stat-icon"><GraduationCap size={20} /></div><span>WITHOUT MATRIC NUMBER</span><strong>{busy ? '—' : noMatricCount.toLocaleString('en-NG')}</strong><small>Records entered with NONE</small></div>
         </section>
 
         <section className="records-panel">
           <div className="panel-heading">
-            <div><p className="section-kicker">REGISTRATION DATABASE</p><h2>Student directory <span className="count-chip">{records.length}</span></h2><p>Only authorised administrators can see this information.</p></div>
+            <div><p className="section-kicker">REGISTRATION DATABASE</p><h2>Student directory <span className="count-chip">{records.length}</span></h2><p>Open test mode: visitors can view and manage the records shown here.</p></div>
             <div className="export-actions">
               <button className="secondary-button" disabled={busy || records.length === 0} onClick={() => downloadCsv(records)}><FileSpreadsheet size={17} /> Export CSV</button>
               <button className="secondary-button secondary-button-dark" disabled={busy || records.length === 0} onClick={() => downloadPdf(records)}><FileText size={17} /> Export PDF</button>
@@ -605,40 +519,47 @@ function AdminDashboard({ session }) {
             <div className="search-box"><Search size={17} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name or matric number..." /></div>
             <button className="refresh-button" onClick={reload} disabled={busy}><RefreshCw size={16} className={busy ? 'spin' : ''} /> Refresh</button>
           </div>
-          {truncated && <Notice tone="info">This view shows the first 10,000 records. Ask for a paginated export if your list grows beyond that.</Notice>}
+          {truncated && <Notice tone="info">This view shows the first 10,000 records.</Notice>}
           <div className="table-wrap">
             <table className="records-table">
-              <thead><tr><th>NO.</th><th>FULL NAME</th><th>MATRICULATION NUMBER</th><th>DATE SUBMITTED</th></tr></thead>
+              <thead><tr><th>NO.</th><th>FULL NAME</th><th>MATRICULATION NUMBER</th><th>DATE SUBMITTED</th><th>ACTIONS</th></tr></thead>
               <tbody>
-                {busy ? <tr><td colSpan="4" className="table-empty">Loading student records...</td></tr> :
-                  filteredRecords.length === 0 ? <tr><td colSpan="4" className="table-empty">{search ? 'No matching student found.' : 'No registrations have been submitted yet.'}</td></tr> :
+                {busy ? <tr><td colSpan="5" className="table-empty">Loading student records...</td></tr> :
+                  filteredRecords.length === 0 ? <tr><td colSpan="5" className="table-empty">{search ? 'No matching student found.' : 'No registrations have been submitted yet.'}</td></tr> :
                     filteredRecords.map((item, index) => (
-                      <tr key={item.id}><td className="row-number">{index + 1}</td><td className="student-name">{item.full_name}</td><td><span className={item.matric_number === 'NONE' ? 'matric-none' : 'matric-value'}>{item.matric_number}</span></td><td className="date-value">{new Date(item.created_at).toLocaleDateString('en-NG', { day: '2-digit', month: 'short', year: 'numeric' })}</td></tr>
+                      <tr key={item.id}>
+                        <td className="row-number">{index + 1}</td>
+                        {editingId === item.id ? (
+                          <>
+                            <td><input className="inline-edit-input" aria-label="Edit full name" value={editName} onChange={(event) => setEditName(event.target.value)} maxLength={120} /></td>
+                            <td><input className="inline-edit-input" aria-label="Edit matriculation number" value={editMatric} onChange={(event) => setEditMatric(event.target.value)} maxLength={40} /></td>
+                          </>
+                        ) : (
+                          <>
+                            <td className="student-name">{item.full_name}</td>
+                            <td><span className={item.matric_number === 'NONE' ? 'matric-none' : 'matric-value'}>{item.matric_number}</span></td>
+                          </>
+                        )}
+                        <td className="date-value">{new Date(item.created_at).toLocaleDateString('en-NG', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
+                        <td>
+                          {editingId === item.id ? (
+                            <div className="row-actions">
+                              <button className="row-action-button row-action-save" onClick={() => saveEdit(item.id)} disabled={savingId === item.id}>{savingId === item.id ? 'Saving…' : 'Save'}</button>
+                              <button className="row-action-button" onClick={cancelEdit} disabled={savingId === item.id}>Cancel</button>
+                            </div>
+                          ) : (
+                            <div className="row-actions">
+                              <button className="row-action-button" onClick={() => beginEdit(item)}>Edit</button>
+                              <button className="row-action-button row-action-delete" onClick={() => deleteRecord(item)}>Delete</button>
+                            </div>
+                          )}
+                        </td>
+                      </tr>
                     ))}
               </tbody>
             </table>
           </div>
-          <div className="table-foot"><span>Showing {filteredRecords.length.toLocaleString('en-NG')} of {records.length.toLocaleString('en-NG')} records</span><span>DATA PROTECTED BY SERVER-SIDE ACCESS RULES</span></div>
-        </section>
-
-        <section className="admin-management">
-          <div className="admin-management-copy"><div className="section-icon"><ShieldCheck size={19} /></div><p className="section-kicker">TEAM ACCESS</p><h2>Administrators</h2><p>Invite other approved people to manage the student list. They receive an email invitation to set up their own account.</p></div>
-          <div className="admin-management-content">
-            <form onSubmit={inviteAdmin} className="invite-form">
-              <Field label="Invite by email"><input type="email" value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} placeholder="administrator@example.com" required disabled={inviteBusy} /></Field>
-              <button className="primary-button invite-button" type="submit" disabled={inviteBusy}>{inviteBusy ? 'Sending...' : <><UserRoundPlus size={17} /> Invite administrator</>}</button>
-            </form>
-            <div className="admin-list">
-              {admins.map((admin) => (
-                <div className="admin-list-item" key={admin.user_id}>
-                  <span className="admin-list-avatar">{(admin.email || '?').slice(0, 1).toUpperCase()}</span>
-                  <span className="admin-list-details"><strong>{admin.email}</strong><small>{admin.role}</small></span>
-                  {role === 'owner' && admin.role !== 'owner' && <button className="remove-admin-button" onClick={() => removeAdmin(admin.user_id)} title="Remove administrator access"><X size={16} /></button>}
-                </div>
-              ))}
-              {admins.length === 0 && <p className="admin-list-empty">No administrator accounts were returned.</p>}
-            </div>
-          </div>
+          <div className="table-foot"><span>Showing {filteredRecords.length.toLocaleString('en-NG')} of {records.length.toLocaleString('en-NG')} records</span><span>OPEN ACCESS · TEST DATABASE</span></div>
         </section>
       </main>
       <PageFooter />
@@ -647,36 +568,9 @@ function AdminDashboard({ session }) {
 }
 
 function ControlRoom() {
-  const [session, setSession] = useState(null)
-
-  useEffect(() => {
-    if (!supabase) return undefined
-    supabase.auth.getSession().then(({ data }) => setSession(data.session))
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => setSession(nextSession))
-    return () => subscription.unsubscribe()
-  }, [])
-
-  if (!isSupabaseConfigured) {
-    return (
-      <div className="control-shell">
-        <header className="topbar"><Link to="/" className="brand-lockup"><BrandMark /><span><strong>SE CONTROL ROOM</strong><small>ADMINISTRATOR WORKSPACE</small></span></Link></header>
-        <main className="control-centered"><AdminLogin onSignedIn={async () => {}} /><p className="control-note">The control-room address is public. Student records remain locked until a verified administrator signs in.</p></main>
-        <PageFooter />
-      </div>
-    )
-  }
-
   return (
     <div className="control-shell">
-      {!session ? (
-        <>
-          <header className="topbar"><Link to="/" className="brand-lockup"><BrandMark /><span><strong>SE CONTROL ROOM</strong><small>ADMINISTRATOR WORKSPACE</small></span></Link></header>
-          <main className="control-centered"><AdminLogin onSignedIn={async () => {}} /><p className="control-note">The control-room address is public. Student records remain locked until a verified administrator signs in.</p></main>
-          <PageFooter />
-        </>
-      ) : (
-        <AdminDashboard session={session} />
-      )}
+      <AdminDashboard />
     </div>
   )
 }
