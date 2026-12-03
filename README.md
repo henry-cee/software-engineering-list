@@ -8,7 +8,7 @@ A phone-first student registration portal with a separate administrator control 
 - Student record editing: \`/student/edit\`
 - Administrator control room: \`/control-room\`
 
-The control-room URL is publicly reachable, but student records are returned only after the server verifies an approved administrator account.
+The Control Room is intentionally open for testing: anyone with its URL can view, edit, export, and delete every registration. Do not enter real student data or real matriculation numbers in this test deployment.
 
 ## Features
 
@@ -60,13 +60,9 @@ The function intentionally has gateway JWT verification disabled because it acce
 
 Before inviting administrators, open Supabase Authentication → URL Configuration and allow the exact app base URL plus its `/control-room` path as a redirect URL. For the initial GitHub Pages address, use `https://henry-cee.github.io/software-engineering-list` as the Site URL and add `https://henry-cee.github.io/software-engineering-list/**` to Redirect URLs.
 
-### 4. Create the first owner account
+### 4. Public test Control Room
 
-Open the deployed `/control-room` page. Before an owner exists, the one-time owner setup panel appears. Enter the private setup code supplied to the project owner, the owner's email address, and a strong password of at least 12 characters. This setup code is single-use; after the first owner is created, the setup panel is disabled.
-
-After signing in, the owner can invite additional administrators by email. Invitees must accept their email invitation and finish setting up their account before signing in.
-
-Before sending invitations, open Supabase Authentication → URL Configuration. Set the Site URL to `https://henry-cee.github.io/software-engineering-list` and add `https://henry-cee.github.io/software-engineering-list/**` to Redirect URLs. This allows invitation links to return to the control room.
+The Control Room does not require administrator sign-in. Its backend routes intentionally allow public listing, updating and deletion of registration test records. Anyone with the URL can manage all records. Keep this configuration limited to dummy data.
 
 ### 5. Configure the frontend
 
