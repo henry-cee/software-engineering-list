@@ -404,6 +404,25 @@ function AdminLogin({ onSignedIn }) {
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [bootstrapEnabled, setBootstrapEnabled] = useState(false)
+  const [bootstrapCode, setBootstrapCode] = useState('')
+  const [ownerEmail, setOwnerEmail] = useState('')
+  const [ownerPassword, setOwnerPassword] = useState('')
+  const [setupBusy, setSetupBusy] = useState(false)
+  const [setupError, setSetupError] = useState('')
+  const [setupMessage, setSetupMessage] = useState('')
+
+  useEffect(() => {
+    let active = true
+    callRegistrationApi('bootstrap_status')
+      .then((response) => {
+        if (active) setBootstrapEnabled(Boolean(response.enabled))
+      })
+      .catch(() => {
+        if (active) setBootstrapEnabled(false)
+      })
+    return () => { active = false }
+  }, [])
 
   async function login(event) {
     event.preventDefault()
@@ -421,6 +440,30 @@ function AdminLogin({ onSignedIn }) {
     }
   }
 
+  async function setupOwner(event) {
+    event.preventDefault()
+    setSetupBusy(true)
+    setSetupError('')
+    setSetupMessage('')
+    try {
+      const response = await callRegistrationApi('bootstrap_owner', {
+        bootstrapCode,
+        email: ownerEmail.trim(),
+        password: ownerPassword
+      })
+      setSetupMessage(response.message || 'Owner account created. Sign in below.')
+      setBootstrapEnabled(false)
+      setEmail(ownerEmail.trim())
+      setPassword('')
+      setBootstrapCode('')
+      setOwnerPassword('')
+    } catch (err) {
+      setSetupError(err.message || 'The owner account could not be created.')
+    } finally {
+      setSetupBusy(false)
+    }
+  }
+
   return (
     <section className="admin-login-card">
       <div className="admin-login-emblem"><LockKeyhole size={25} /></div>
@@ -428,17 +471,32 @@ function AdminLogin({ onSignedIn }) {
       <h2>Welcome back.</h2>
       <p className="form-description">Sign in with your approved administrator account to open the control room.</p>
       {error && <Notice tone="error">{error}</Notice>}
+      {setupMessage && <Notice tone="success">{setupMessage}</Notice>}
       <form onSubmit={login} className="registration-form">
         <Field label="Administrator email"><input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@example.com" autoComplete="username" required disabled={busy} /></Field>
         <Field label="Password"><input type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter your password" autoComplete="current-password" required disabled={busy} /></Field>
         <button className="primary-button" type="submit" disabled={busy || !isSupabaseConfigured}>{busy ? <><span className="button-spinner" /> Signing in...</> : <>Enter control room <ArrowRight size={18} /></>}</button>
       </form>
+      {bootstrapEnabled && (
+        <div className="owner-bootstrap">
+          <div className="section-icon"><KeyRound size={18} /></div>
+          <p className="section-kicker">FIRST-TIME OWNER SETUP</p>
+          <h3>Create the control-room owner</h3>
+          <p className="form-description">This one-time setup is available only until the first owner account is created. Keep the private setup code confidential.</p>
+          {setupError && <Notice tone="error">{setupError}</Notice>}
+          <form onSubmit={setupOwner} className="registration-form">
+            <Field label="One-time setup code"><input value={bootstrapCode} onChange={(event) => setBootstrapCode(event.target.value.toUpperCase())} autoComplete="off" spellCheck="false" placeholder="Enter your private setup code" required disabled={setupBusy} /></Field>
+            <Field label="Owner email"><input type="email" value={ownerEmail} onChange={(event) => setOwnerEmail(event.target.value)} placeholder="owner@example.com" autoComplete="email" required disabled={setupBusy} /></Field>
+            <Field label="Create password"><input type="password" value={ownerPassword} onChange={(event) => setOwnerPassword(event.target.value)} placeholder="At least 12 characters" minLength={12} autoComplete="new-password" required disabled={setupBusy} /></Field>
+            <button className="primary-button" type="submit" disabled={setupBusy}>{setupBusy ? <><span className="button-spinner" /> Creating owner...</> : <>Create owner account <ArrowRight size={18} /></>}</button>
+          </form>
+        </div>
+      )}
       {!isSupabaseConfigured && <Notice tone="info">Administrator sign-in will be enabled after the database connection is configured.</Notice>}
       <div className="login-security"><ShieldCheck size={16} /> Access is checked securely on the server.</div>
     </section>
   )
 }
-
 function AdminDashboard({ session }) {
   const [records, setRecords] = useState([])
   const [admins, setAdmins] = useState([])
