@@ -33,7 +33,7 @@ const BASE='/software-engineering-list';
 const API='https://xynpqcsolgwtomwzybka.supabase.co/functions/v1/registration-api';
 const API_KEY='sb_publishable_-uwHtk_qHV5noxGlYw9gcQ_C1JoiZDm';
 const app=document.getElementById('app');
-const state={records:[],search:'',editId:null,editCode:'',record:null,result:null,busy:false,error:'',message:'',loaded:false};
+const state={records:[],search:'',editId:null,record:null,result:null,busy:false,error:'',message:'',loaded:false};
 const esc=function(value){return String(value==null?'':value).replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]})};
 const route=function(){let p=location.pathname; if(p.indexOf(BASE)===0)p=p.slice(BASE.length); if(!p||p==='/')return '/'; return p.replace(/\/+$/,'')};
 const go=function(path){const next=BASE+(path==='/'?'/':path);history.pushState({},'',next);state.error='';state.message='';render()};
@@ -45,19 +45,19 @@ function frame(content,status){return '<div class="shell"><header class="topbar"
 function matricField(value){const none=String(value==null?'':value).trim().toUpperCase()==='NONE';return '<div class="field"><span>Matriculation number</span><div class="matric-entry"><input type="text" name="matricNumber" value="'+(none?'':esc(value))+'" maxlength="40" placeholder="e.g. SE/2026/001"'+(none?' disabled':' required')+'><label class="matric-none"><input type="checkbox" name="noMatric" value="yes"'+(none?' checked':'')+'><span>None</span></label></div><span class="hint">Tick None if you have not been assigned a matric number.</span></div>'}
 function syncMatricField(form){const choice=form&&form.querySelector('[name="noMatric"]');const input=form&&form.querySelector('[name="matricNumber"]');if(!choice||!input)return;input.disabled=choice.checked;input.required=!choice.checked;if(choice.checked)input.value=''}
 function renderHome(){
- const card=state.result?'<section class="card success"><div class="success-mark">✓</div><p class="kicker">REGISTRATION RECEIVED</p><h2>You are on the list.</h2><p class="desc">Your test registration has been saved. Keep this private code to update your own record later.</p><div class="submitted"><span>REGISTERED NAME</span><strong>'+esc(state.result.record.fullName)+'</strong><span>MATRICULATION NUMBER</span><strong>'+esc(state.result.record.matricNumber)+'</strong></div><span class="kicker">YOUR PRIVATE EDIT CODE</span><div class="codebox"><code>'+esc(state.result.editCode.match(/.{1,6}/g).join('-'))+'</code><button data-copy-code>Copy</button></div><p class="warning">Save this code now. It is shown only once and is required for student-side editing.</p><button class="primary" data-go="/student/edit">Open student edit page →</button><button class="text-button" data-reset>Register another test record</button></section>':
- '<section class="card"><div class="form-heading"><div class="form-icon">🎓</div><div><p class="kicker">GET STARTED</p><h2>Student registration</h2></div></div><p class="desc">Enter the name and matriculation number you want to use for this test.</p>'+notice(state.error)+'<form id="student-form" class="form"><label class="field"><span>Full name</span><input name="fullName" maxlength="120" placeholder="e.g. Ada Okafor" autocomplete="name" required></label>'+matricField('')+'<button class="primary" type="submit" '+(state.busy?'disabled':'')+'>'+(state.busy?'Submitting…':'Submit registration →')+'</button></form><div class="note">ⓘ This is an open test portal. Use sample details only. Anyone with the Control Room link can view and manage all test records.</div></section>';
- const intro='';
+ const card=state.result?'<section class="card success"><div class="success-mark">✓</div><p class="kicker">REGISTRATION RECEIVED</p><h2>You are on the list.</h2><p class="desc">Your registration has been saved and linked to this browser. You can return here to edit it without entering a PIN or edit code.</p><div class="submitted"><span>REGISTERED NAME</span><strong>'+esc(state.result.record.fullName)+'</strong><span>MATRICULATION NUMBER</span><strong>'+esc(state.result.record.matricNumber)+'</strong></div><button class="primary" data-go="/student/edit">Open or update my record →</button><button class="text-button" data-reset>Register another student on this device</button></section>':
+ '<section class="card"><div class="form-heading"><div class="form-icon">🎓</div><div><p class="kicker">GET STARTED</p><h2>Student registration</h2></div></div><p class="desc">Enter the name and matriculation number you want to use for this registration.</p>'+notice(state.error)+'<form id="student-form" class="form"><label class="field"><span>Full name</span><input name="fullName" maxlength="120" placeholder="e.g. Ada Okafor" autocomplete="name" required></label>'+matricField('')+'<button class="primary" type="submit" '+(state.busy?'disabled':'')+'>'+(state.busy?'Submitting…':'Submit registration →')+'</button></form><div class="note">ⓘ This is an open test portal. Use sample details only. Anyone with the Control Room link can view and manage all test records.</div></section>';
  app.innerHTML=frame('<main class="home" style="grid-template-columns:minmax(0,620px);justify-content:center;max-width:620px">'+card+'</main>','student');syncMatricField(document.getElementById('student-form'));
 }
 function renderEdit(){
  let content='';
  if(state.record){
-  content='<section class="card"><div class="form-heading"><div class="form-icon">✓</div><div><p class="kicker">YOUR RECORD</p><h2>Edit your details</h2></div><button class="close-page" type="button" data-go="/student/registered" aria-label="Close and view registration status" title="Close and view registration status">×</button></div><p class="desc">Update your name or matriculation number and save the changes.</p>'+notice(state.error)+(state.message?'<div class="notice ok">'+esc(state.message)+'</div>':'')+'<form id="save-student-form" class="form"><label class="field"><span>Full name</span><input name="fullName" value="'+esc(state.record.fullName)+'" maxlength="120" required></label>'+matricField(state.record.matricNumber)+'<button class="primary" type="submit" '+(state.busy?'disabled':'')+'>'+(state.busy?'Saving…':'Save and resubmit →')+'</button></form><button class="text-button" data-change-code>Use a different edit code</button></section>';
+  content='<section class="card"><div class="form-heading"><div class="form-icon">✓</div><div><p class="kicker">YOUR RECORD</p><h2>Edit your details</h2></div><button class="close-page" type="button" data-go="/student/registered" aria-label="Close and view registration status" title="Close and view registration status" '+(state.busy?'disabled':'')+'>×</button></div><p class="desc">Update your name or matriculation number and save the changes. This record is linked to this browser.</p>'+notice(state.error)+(state.message?'<div class="notice ok">'+esc(state.message)+'</div>':'')+'<form id="save-student-form" class="form"><label class="field"><span>Full name</span><input name="fullName" value="'+esc(state.record.fullName)+'" maxlength="120" required></label>'+matricField(state.record.matricNumber)+'<button class="primary" type="submit" '+(state.busy?'disabled':'')+'>'+(state.busy?'Saving…':'Save and resubmit →')+'</button></form></section>';
+ }else if(state.busy){
+  content='<section class="card"><div class="form-heading"><div class="form-icon">⌑</div><div><p class="kicker">BROWSER LINK</p><h2>Opening your registration…</h2></div></div><p class="desc">Checking for the registration linked to this browser.</p></section>';
  }else{
-  content='<section class="card"><div class="form-heading"><div class="form-icon">⌑</div><div><p class="kicker">RETURNING STUDENT</p><h2>Open your record</h2></div></div><p class="desc">Enter the private edit code shown after your registration.</p>'+notice(state.error)+'<form id="load-student-form" class="form"><label class="field"><span>Private edit code</span><input name="editCode" value="'+esc(state.editCode)+'" placeholder="XXXXXX-XXXXXX-XXXXXX-XXXXXX" autocomplete="off" required></label><button class="primary" type="submit" '+(state.busy?'disabled':'')+'>'+(state.busy?'Checking…':'Open my record →')+'</button></form></section>';
+  content='<section class="card"><div class="form-heading"><div class="form-icon">⌑</div><div><p class="kicker">BROWSER LINK</p><h2>No linked registration found</h2></div></div><p class="desc">Open the same browser you used when registering. This browser keeps the link automatically, so there is no PIN or edit code to enter.</p>'+notice(state.error)+'<button class="primary" type="button" data-retry-browser>Try again</button><button class="text-button" type="button" data-reset-browser>Start a new registration on this browser</button></section>';
  }
- const intro='<section class="intro"><div class="eyebrow">PERSONAL RECORD</div><h1>Keep your<br><span>details current.</span></h1><p class="intro-copy">Your private edit code is the key to your registration. Enter it to retrieve and update your own record.</p><div class="note">🔐 Only the matching private edit code can open a student record.</div></section>';
  app.innerHTML=frame('<main class="home" style="grid-template-columns:minmax(0,620px);justify-content:center;max-width:620px">'+content+'</main>','student');syncMatricField(document.getElementById('save-student-form'));
 }
 function renderRows(){
@@ -85,17 +85,42 @@ function renderDashboard(){
  loadDashboard().catch(function(err){state.error=err.message;const main=document.querySelector('.dash-main');if(main){const box=document.createElement('div');box.className='notice err';box.textContent=state.error;main.insertBefore(box,main.children[1]);}const body=document.getElementById('records-body');if(body)body.innerHTML='<tr><td colspan="5" class="empty">The test database could not be loaded. Tap Refresh to retry.</td></tr>';});
 }
 const REGISTRATION_FLAG='software-engineering-registration-complete';
+const BROWSER_KEY_STORAGE='software-engineering-browser-key-v1';
+function createBrowserKey(){
+ const bytes=crypto.getRandomValues(new Uint8Array(32));
+ return Array.from(bytes,function(byte){return byte.toString(16).padStart(2,'0')}).join('');
+}
+function getBrowserKey(){
+ try{
+  let key=localStorage.getItem(BROWSER_KEY_STORAGE)||'';
+  if(!/^[a-f0-9]{64}$/i.test(key)){key=createBrowserKey();localStorage.setItem(BROWSER_KEY_STORAGE,key)}
+  return key.toLowerCase();
+ }catch(err){throw new Error('Allow this website to save browser data so your registration can stay linked to this browser.')}
+}
+function hasLegacyBrowserRegistration(){
+ try{return localStorage.getItem(REGISTRATION_FLAG)==='yes'&&!localStorage.getItem(BROWSER_KEY_STORAGE)}catch(err){return false}
+}
 function browserHasRegistration(){try{return localStorage.getItem(REGISTRATION_FLAG)==='yes'}catch(err){return false}}
 function rememberRegistration(){try{localStorage.setItem(REGISTRATION_FLAG,'yes')}catch(err){}}
-function clearBrowserRegistration(){try{localStorage.removeItem(REGISTRATION_FLAG)}catch(err){}}
+function clearBrowserRegistration(){try{localStorage.removeItem(REGISTRATION_FLAG);localStorage.removeItem(BROWSER_KEY_STORAGE)}catch(err){}}
+async function loadBrowserRecord(){
+ if(state.busy)return;
+ state.busy=true;state.error='';renderEdit();
+ try{
+  const claimLegacy=hasLegacyBrowserRegistration();
+  const browserKey=getBrowserKey();
+  const result=await api('student_read',{browserKey:browserKey,claimLegacy:claimLegacy});
+  rememberRegistration();state.record=result.record;state.busy=false;renderEdit();
+ }catch(err){state.busy=false;state.error=err.message||'This browser could not open its linked registration.';renderEdit()}
+}
 function renderRegistered(){
- const content='<section class="card success"><div class="success-mark">✓</div><p class="kicker">REGISTRATION STATUS</p><h2>You have already registered.</h2><p class="desc">Your registration has been recorded. This browser will remember that this device has completed registration.</p><button class="primary" data-go="/student/edit">Open or update my record →</button><button class="text-button" data-new-student>Register another student on this device</button><p class="hint" style="margin-top:12px">This reminder is saved in this browser only. It does not replace the official registration record.</p></section>';
+ const content='<section class="card success"><div class="success-mark">✓</div><p class="kicker">REGISTRATION STATUS</p><h2>You have already registered.</h2><p class="desc">Your registration is linked to this browser. Open it here whenever you need to update your details. No PIN or edit code is required.</p><button class="primary" data-go="/student/edit">Open or update my record →</button><button class="text-button" data-new-student>Register another student on this device</button><p class="hint" style="margin-top:12px">The browser link is saved locally. Clearing browser data or switching browsers can remove access to this link.</p></section>';
  app.innerHTML=frame('<main class="home" style="grid-template-columns:minmax(0,620px);justify-content:center;max-width:620px">'+content+'</main>','student');
 }
 function render(){
  const p=route();
  if(p==='/control-room')renderDashboard();
- else if(p==='/student/edit')renderEdit();
+ else if(p==='/student/edit'){if(!state.record&&!state.busy&&!state.error)loadBrowserRecord();else renderEdit()}
  else if(p==='/student/registered'||(p==='/'&&browserHasRegistration()))renderRegistered();
  else renderHome();
 }
@@ -105,23 +130,26 @@ app.addEventListener('submit',async function(event){
  const form=event.target;if(!form||!form.id)return;event.preventDefault();state.error='';state.message='';
  try{
   if(form.id==='student-form'){
-   state.busy=true;renderHome();const fd=new FormData(form);const matricNumber=fd.get('noMatric')==='yes'?'NONE':fd.get('matricNumber');const result=await api('student_submit',{fullName:fd.get('fullName'),matricNumber:matricNumber});rememberRegistration();state.result=result;state.busy=false;renderHome();
-  }else if(form.id==='load-student-form'){
-   state.busy=true;const fd=new FormData(form);state.editCode=String(fd.get('editCode')||'');renderEdit();const result=await api('student_read',{editCode:state.editCode});rememberRegistration();state.record=result.record;state.busy=false;renderEdit();
+   const fd=new FormData(form);const browserKey=getBrowserKey();const matricNumber=fd.get('noMatric')==='yes'?'NONE':fd.get('matricNumber');
+   state.busy=true;renderHome();const result=await api('student_submit',{fullName:fd.get('fullName'),matricNumber:matricNumber,browserKey:browserKey});
+   rememberRegistration();state.result=result;state.record=result.record;state.busy=false;renderHome();
   }else if(form.id==='save-student-form'){
-   state.busy=true;const fd=new FormData(form);const matricNumber=fd.get('noMatric')==='yes'?'NONE':fd.get('matricNumber');const result=await api('student_update',{editCode:state.editCode,fullName:fd.get('fullName'),matricNumber:matricNumber});rememberRegistration();state.record=result.record;state.busy=false;state.message='Your registration was updated successfully.';renderEdit();
+   const fd=new FormData(form);const browserKey=getBrowserKey();const matricNumber=fd.get('noMatric')==='yes'?'NONE':fd.get('matricNumber');
+   state.busy=true;renderEdit();const result=await api('student_update',{browserKey:browserKey,fullName:fd.get('fullName'),matricNumber:matricNumber});
+   rememberRegistration();state.record=result.record;state.busy=false;state.message='Your registration was updated successfully.';renderEdit();
   }
- }catch(err){state.busy=false;state.error=err.message||'The request could not be completed.';if(route()==='/student/edit')renderEdit();else renderHome()}
+ }
+ catch(err){state.busy=false;state.error=err.message||'The request could not be completed.';if(route()==='/student/edit')renderEdit();else renderHome()}
 });
 app.addEventListener('input',function(event){if(event.target&&event.target.id==='record-search'){state.search=event.target.value;renderRows()}});
 app.addEventListener('change',function(event){if(event.target&&event.target.name==='noMatric')syncMatricField(event.target.form)});
 app.addEventListener('click',async function(event){
  const button=event.target.closest('button,a');if(!button)return;
- if(button.dataset.go){event.preventDefault();const p=button.dataset.go;state.result=null;state.record=null;state.editCode='';go(p);return}
- if(button.hasAttribute('data-reset')){clearBrowserRegistration();state.result=null;state.record=null;state.editCode='';state.error='';renderHome();return}
- if(button.hasAttribute('data-new-student')){clearBrowserRegistration();state.result=null;state.record=null;state.editCode='';state.error='';go('/');return}
- if(button.hasAttribute('data-copy-code')){const code=document.querySelector('.codebox code')?.textContent||'';navigator.clipboard?.writeText(code.replace(/-/g,''));button.textContent='Copied';return}
- if(button.hasAttribute('data-change-code')){state.record=null;state.editCode='';state.error='';renderEdit();return}
+ if(button.dataset.go){event.preventDefault();const p=button.dataset.go;state.result=null;state.record=null;go(p);return}
+ if(button.hasAttribute('data-reset')){clearBrowserRegistration();state.result=null;state.record=null;state.error='';renderHome();return}
+ if(button.hasAttribute('data-new-student')){clearBrowserRegistration();state.result=null;state.record=null;state.error='';go('/');return}
+ if(button.hasAttribute('data-retry-browser')){state.error='';loadBrowserRecord();return}
+ if(button.hasAttribute('data-reset-browser')){clearBrowserRegistration();state.result=null;state.record=null;state.error='';go('/');return}
  if(button.hasAttribute('data-refresh')){state.error='';state.message='';await loadDashboard().catch(err=>{state.error=err.message;renderDashboard()});return}
  if(button.dataset.edit){const row=state.records.find(x=>x.id===button.dataset.edit);if(row){state.editId=row.id;renderRows()}return}
  if(button.dataset.cancel!==undefined){state.editId=null;renderRows();return}
