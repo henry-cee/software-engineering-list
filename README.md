@@ -17,10 +17,10 @@ The Control Room is intentionally open for testing: anyone with its URL can view
 - A real matriculation number can be registered only once.
 - After registration, the student receives a private, random edit code. The database stores only its SHA-256 hash.
 - The edit code lets the student retrieve, edit and resubmit only the matching record.
-- Administrators sign in individually with Supabase Auth.
-- Approved administrators can view the class list, search records, export CSV/PDF, and invite additional administrators.
-- Only the owner role can remove administrator access.
-- The browser has no direct database permissions. Reads and writes pass through the Edge Function.
+- The Control Room is public and does not have a sign-in screen.
+- Anyone with the Control Room URL can view, search, edit, delete, and export all test registrations.
+- Students can still use their private edit code on the student edit page.
+- The browser has no direct database table permissions. Dashboard reads and writes pass through the Edge Function.
 
 ## Technology
 
@@ -57,8 +57,6 @@ supabase functions deploy registration-api --no-verify-jwt
 \`\`\`
 
 The function intentionally has gateway JWT verification disabled because it accepts student edit-code requests without student accounts. It independently validates administrator access tokens using Supabase Auth and checks the server-side \`admin_members\` table before any administrative action. Do not remove those checks.
-
-Before inviting administrators, open Supabase Authentication → URL Configuration and allow the exact app base URL plus its `/control-room` path as a redirect URL. For the initial GitHub Pages address, use `https://henry-cee.github.io/software-engineering-list` as the Site URL and add `https://henry-cee.github.io/software-engineering-list/**` to Redirect URLs.
 
 ### 4. Public test Control Room
 
@@ -105,7 +103,7 @@ If a custom domain is connected to the repository, set the workflow's \`VITE_BAS
 - Students do not create accounts or provide email addresses.
 - The private edit code is the only student-side credential. Students should save it somewhere private.
 - The code is shown once after a successful registration. If it is lost, the student cannot retrieve the record through the public site; an administrator will need to verify the student's identity and help them.
-- Do not send edit codes to other people. Anyone holding a valid code can update that one record.
+- Do not send edit codes to other people. Anyone holding a valid code can update that one record. Separately, anyone with the public Control Room URL can edit or delete any test record.
 
 ## Important deployment note
 
