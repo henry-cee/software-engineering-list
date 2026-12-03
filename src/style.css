@@ -260,3 +260,48 @@ a { color: inherit; text-decoration: none; }
   .invite-button { width: 100%; }
   .secure-pill { font-size: 8px; }
 }
+
+
+/* Public test Control Room row actions */
+.row-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.row-action-button {
+  border: 1px solid var(--line, #d9e0e5);
+  background: #fff;
+  color: var(--ink, #192733);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.row-action-button:disabled {
+  opacity: .55;
+  cursor: wait;
+}
+.row-action-save {
+  background: #172633;
+  color: #fff;
+  border-color: #172633;
+}
+.row-action-delete {
+  color: #a63832;
+  border-color: #e7c8c5;
+  background: #fffafa;
+}
+.inline-edit-input {
+  width: 100%;
+  min-width: 125px;
+  border: 1px solid #cbd5dc;
+  border-radius: 8px;
+  padding: 8px 9px;
+  color: #192733;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+}
