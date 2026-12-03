@@ -82,7 +82,9 @@ npm run dev
 
 ## GitHub Pages
 
-The included workflow builds the site for the repository URL:
+The repository includes a self-contained static app at the site root and a matching `404.html` fallback, so deep links such as `/control-room` load correctly on GitHub Pages. The Pages site is published from the `main` branch root. The Vite source project is also built and checked by GitHub Actions.
+
+The site URL is:
 
 \`https://henry-cee.github.io/software-engineering-list/\`
 
