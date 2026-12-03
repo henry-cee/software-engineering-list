@@ -22,7 +22,7 @@ import {
   X
 } from 'lucide-react'
 import { jsPDF } from 'jspdf'
-import { callRegistrationApi, isSupabaseConfigured, supabase } from './lib/supabase'
+import { callRegistrationApi, isSupabaseConfigured } from './lib/supabase'
 
 function BrandMark({ large = false }) {
   return (
