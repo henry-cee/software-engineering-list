@@ -180,7 +180,7 @@ function StudentHome() {
                   {busy ? <><span className="button-spinner" /> Sending registration...</> : <>Submit registration <ArrowRight size={18} /></>}
                 </button>
               </form>
-              <div className="privacy-note"><ShieldCheck size={17} /><span>Your information is only available to authorised administrators. You can access your own record with your private edit code.</span></div>
+              <div className="privacy-note"><ShieldCheck size={17} /><span>This is a public test portal. Anyone with the Control Room link can view and manage submitted test records. Use sample details only.</span></div>
             </>
           ) : (
             <div className="success-view">
