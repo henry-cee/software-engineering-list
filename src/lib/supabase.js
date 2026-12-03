@@ -1,7 +1,8 @@
 import { createClient } from '@supabase/supabase-js'
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
-const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://xynpqcsolgwtomwzybka.supabase.co'
+// Supabase publishable keys are designed for use in public browser applications.
+const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_-uwHtk_qHV5noxGlYw9gcQ_C1JoiZDm'
 
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabasePublishableKey)
 
