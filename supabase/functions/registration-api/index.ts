@@ -165,7 +165,7 @@ async function studentUpdate(body: Record<string, unknown>) {
   return { ok: true, record: { id: data.id, fullName: data.full_name, matricNumber: data.matric_number } }
 }
 
-async function adminRecords(member: { role: string }) {
+async function adminRecords() {
   const { data, error, count } = await db!
     .from('registrations')
     .select('id, full_name, matric_number, created_at, updated_at', { count: 'exact' })
@@ -178,8 +178,53 @@ async function adminRecords(member: { role: string }) {
     records: data ?? [],
     total: count ?? data?.length ?? 0,
     truncated: (count ?? 0) > 10000,
-    role: member.role
+    role: 'public'
   }
+}
+
+
+async function adminUpdateRegistration(body: Record<string, unknown>) {
+  const id = typeof body.id === 'string' ? body.id.trim() : ''
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+    throw new Error('Choose a valid student record.')
+  }
+  const fullName = cleanName(body.fullName)
+  const matricNumber = cleanMatric(body.matricNumber)
+  const { data, error } = await db!
+    .from('registrations')
+    .update({
+      full_name: fullName,
+      matric_number: matricNumber,
+      matric_key: matricKey(matricNumber),
+      updated_at: new Date().toISOString()
+    })
+    .eq('id', id)
+    .select('id, full_name, matric_number, created_at, updated_at')
+    .maybeSingle()
+
+  if (error?.code === '23505') {
+    throw new Error('That matriculation number is already assigned to another registration.')
+  }
+  if (error) throw new Error('The student record could not be updated.')
+  if (!data) throw new Error('That student record no longer exists.')
+  return { ok: true, record: data }
+}
+
+async function adminDeleteRegistration(body: Record<string, unknown>) {
+  const id = typeof body.id === 'string' ? body.id.trim() : ''
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+    throw new Error('Choose a valid student record.')
+  }
+  const { data, error } = await db!
+    .from('registrations')
+    .delete()
+    .eq('id', id)
+    .select('id')
+    .maybeSingle()
+
+  if (error) throw new Error('The student record could not be deleted.')
+  if (!data) throw new Error('That student record no longer exists.')
+  return { ok: true, deletedId: id }
 }
 
 async function adminMembers() {
@@ -248,6 +293,12 @@ Deno.serve(async (request: Request) => {
     if (action === 'student_submit') return respond(200, await studentSubmit(body))
     if (action === 'student_read') return respond(200, await studentRead(body))
     if (action === 'student_update') return respond(200, await studentUpdate(body))
+
+    // This project is intentionally configured as an open test portal:
+    // anyone with the Control Room URL can view and manage test registrations.
+    if (action === 'admin_records') return respond(200, await adminRecords())
+    if (action === 'admin_update_registration') return respond(200, await adminUpdateRegistration(body))
+    if (action === 'admin_delete_registration') return respond(200, await adminDeleteRegistration(body))
 
     const access = await requireAdmin(request)
     if ('error' in access) return respond(access.status, { error: access.error })
