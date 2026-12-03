@@ -1,0 +1,4 @@
+[functions.registration-api]
+# Student submissions use a private edit-code check in the function.
+# Administrator actions validate a real Supabase Auth access token in code.
+verify_jwt = false
