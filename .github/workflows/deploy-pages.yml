@@ -24,6 +24,20 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Validate static app and route fallback
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs')
+          const html = fs.readFileSync('index.html', 'utf8')
+          const fallback = fs.readFileSync('404.html', 'utf8')
+          if (!html.includes('id="app"')) throw new Error('The app root is missing from index.html')
+          if (html !== fallback) throw new Error('404.html must match index.html')
+          const match = html.match(/<script>([\s\S]*?)<\/script>/)
+          if (!match) throw new Error('The application script was not found')
+          new Function(match[1])
+          console.log('Static app and deep-link fallback syntax: OK')
+          NODE
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -43,11 +57,9 @@ jobs:
       - name: Upload website
         uses: actions/upload-pages-artifact@v3
         with:
-          name: github-pages-${{ github.run_attempt }}
           path: dist
 
       - name: Deploy website
         id: deployment
         uses: actions/deploy-pages@v4
         with:
-          artifact_name: github-pages-${{ github.run_attempt }}
