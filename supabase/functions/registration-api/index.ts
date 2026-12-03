@@ -11,7 +11,7 @@ const corsHeaders = {
   'Content-Type': 'application/json; charset=utf-8'
 }
 
-const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+const BROWSER_KEY_PATTERN = /^[a-f0-9]{64}$/i
 
 const db = SUPABASE_URL && SUPABASE_SECRET_KEY
   ? createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, {
@@ -49,22 +49,15 @@ function matricKey(matric: string) {
   return matric === 'NONE' ? null : matric.replace(/\s+/g, '')
 }
 
-function normalizeCode(value: unknown) {
-  if (typeof value !== 'string') throw new Error('Enter your private edit code.')
-  const code = value.toUpperCase().replace(/[^A-Z0-9]/g, '')
-  if (code.length !== 24 || [...code].some((character) => !CODE_ALPHABET.includes(character))) {
-    throw new Error('That edit code is not valid. Check it and try again.')
+function normalizeBrowserKey(value: unknown) {
+  if (typeof value !== 'string' || !BROWSER_KEY_PATTERN.test(value)) {
+    throw new Error('This browser session is invalid. Reload the page and try again.')
   }
-  return code
+  return value.toLowerCase()
 }
 
-function createEditCode() {
-  const bytes = crypto.getRandomValues(new Uint8Array(24))
-  return Array.from(bytes, (byte) => CODE_ALPHABET[byte & 31]).join('')
-}
-
-async function hashCode(code: string) {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code))
+async function hashBrowserKey(browserKey: string) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(browserKey))
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
@@ -95,8 +88,8 @@ async function requireAdmin(request: Request) {
 async function studentSubmit(body: Record<string, unknown>) {
   const fullName = cleanName(body.fullName)
   const matricNumber = cleanMatric(body.matricNumber)
-  const editCode = createEditCode()
-  const tokenHash = await hashCode(editCode)
+  const browserKey = normalizeBrowserKey(body.browserKey)
+  const browserKeyHash = await hashBrowserKey(browserKey)
 
   const { data, error } = await db!
     .from('registrations')
@@ -104,19 +97,27 @@ async function studentSubmit(body: Record<string, unknown>) {
       full_name: fullName,
       matric_number: matricNumber,
       matric_key: matricKey(matricNumber),
-      edit_token_hash: tokenHash
+      browser_key_hash: browserKeyHash
     })
     .select('id, full_name, matric_number')
     .single()
 
   if (error?.code === '23505') {
-    throw new Error('That matriculation number is already registered. Use your private edit code to update the existing record.')
+    const { data: browserRecord } = await db!
+      .from('registrations')
+      .select('id')
+      .eq('browser_key_hash', browserKeyHash)
+      .maybeSingle()
+
+    if (browserRecord) {
+      throw new Error('This browser already has a registration. Open your existing registration to edit it.')
+    }
+    throw new Error('That matriculation number is already registered. Return to the browser where it was first submitted, or ask an administrator for help.')
   }
   if (error) throw new Error('Your registration could not be saved. Please try again.')
 
   return {
     ok: true,
-    editCode,
     record: {
       id: data.id,
       fullName: data.full_name,
@@ -126,22 +127,52 @@ async function studentSubmit(body: Record<string, unknown>) {
 }
 
 async function studentRead(body: Record<string, unknown>) {
-  const code = normalizeCode(body.editCode)
-  const tokenHash = await hashCode(code)
-  const { data, error } = await db!
+  const browserKey = normalizeBrowserKey(body.browserKey)
+  const browserKeyHash = await hashBrowserKey(browserKey)
+
+  let { data, error } = await db!
     .from('registrations')
     .select('id, full_name, matric_number')
-    .eq('edit_token_hash', tokenHash)
+    .eq('browser_key_hash', browserKeyHash)
     .maybeSingle()
 
-  if (error) throw new Error('Your record could not be retrieved. Please try again.')
-  if (!data) throw new Error('That edit code was not recognised.')
+  if (error) throw new Error('Your registration could not be retrieved. Please try again.')
+
+  // One-time compatibility for a browser that registered before browser linking existed.
+  // Only claim automatically when exactly one unlinked legacy record is present.
+  if (!data && body.claimLegacy === true) {
+    const { data: legacyRecords, error: legacyError } = await db!
+      .from('registrations')
+      .select('id, full_name, matric_number')
+      .is('browser_key_hash', null)
+      .order('created_at', { ascending: true })
+      .limit(2)
+
+    if (legacyError) throw new Error('Your earlier registration could not be linked. Please contact an administrator.')
+
+    if (legacyRecords?.length === 1) {
+      const { data: claimed, error: claimError } = await db!
+        .from('registrations')
+        .update({ browser_key_hash: browserKeyHash })
+        .eq('id', legacyRecords[0].id)
+        .is('browser_key_hash', null)
+        .select('id, full_name, matric_number')
+        .maybeSingle()
+
+      if (claimError) throw new Error('Your earlier registration could not be linked. Please try again.')
+      data = claimed
+    } else if ((legacyRecords?.length ?? 0) > 1) {
+      throw new Error('This browser has an older registration, but several older records exist. An administrator must connect the correct record once.')
+    }
+  }
+
+  if (!data) throw new Error('No registration is linked to this browser. Open the browser where you registered, or start a new registration on this browser.')
   return { ok: true, record: { id: data.id, fullName: data.full_name, matricNumber: data.matric_number } }
 }
 
 async function studentUpdate(body: Record<string, unknown>) {
-  const code = normalizeCode(body.editCode)
-  const tokenHash = await hashCode(code)
+  const browserKey = normalizeBrowserKey(body.browserKey)
+  const browserKeyHash = await hashBrowserKey(browserKey)
   const fullName = cleanName(body.fullName)
   const matricNumber = cleanMatric(body.matricNumber)
 
@@ -153,7 +184,7 @@ async function studentUpdate(body: Record<string, unknown>) {
       matric_key: matricKey(matricNumber),
       updated_at: new Date().toISOString()
     })
-    .eq('edit_token_hash', tokenHash)
+    .eq('browser_key_hash', browserKeyHash)
     .select('id, full_name, matric_number')
     .maybeSingle()
 
@@ -161,7 +192,7 @@ async function studentUpdate(body: Record<string, unknown>) {
     throw new Error('That matriculation number belongs to another registration. Check it and try again.')
   }
   if (error) throw new Error('Your changes could not be saved. Please try again.')
-  if (!data) throw new Error('That edit code was not recognised.')
+  if (!data) throw new Error('This browser is not linked to a registration. Open the browser where you first registered.')
   return { ok: true, record: { id: data.id, fullName: data.full_name, matricNumber: data.matric_number } }
 }
 
